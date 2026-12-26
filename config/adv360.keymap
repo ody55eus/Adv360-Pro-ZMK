@@ -118,22 +118,39 @@
 
 
         /*
-         * From https://zmk.dev/docs/keymaps/behaviors/hold-tap?examples=homerow_mods
+         * Homerow Mods for the left (hml) and right (hmr) hand
          *
-         * Homerow Mods (hm): tap-preferred
+         * Hold (kp <1>): as soon as a key of the other hand or a thumb key is tapped
+         * Tap  (kp <2>): for keys of the same hand, and within 150 ms of another key
          *
-         * Hold (kp <1>)
-         * Tap  (kp <2>)
+         * After https://github.com/urob/zmk-config#timeless-homerow-mods
          */
 
-        hm: homerow_mods {
+        hml: homerow_mods_left {
             compatible = "zmk,behavior-hold-tap";
-            label = "HOMEROW_MODS";
             #binding-cells = <2>;
-            tapping-term-ms = <250>;
+            flavor = "balanced";
+            tapping-term-ms = <280>;
             quick-tap-ms = <175>;
-            require-prior-idle-ms = <125>;
-            flavor = "tap-preferred";
+            require-prior-idle-ms = <150>;
+            hold-trigger-on-release;
+            hold-trigger-key-positions
+                = <7 8 9 10 11 12 13 21 22 23 24 25 26 27 39 40 41 42 43 44 45 54 55 56 57 58 59 71 72 73 74 75
+                   35 36 37 38 52 53 65 66 67 68 69 70>;
+            bindings = <&kp>, <&kp>;
+        };
+
+        hmr: homerow_mods_right {
+            compatible = "zmk,behavior-hold-tap";
+            #binding-cells = <2>;
+            flavor = "balanced";
+            tapping-term-ms = <280>;
+            quick-tap-ms = <175>;
+            require-prior-idle-ms = <150>;
+            hold-trigger-on-release;
+            hold-trigger-key-positions
+                = <0 1 2 3 4 5 6 14 15 16 17 18 19 20 28 29 30 31 32 33 34 46 47 48 49 50 51 60 61 62 63 64
+                   35 36 37 38 52 53 65 66 67 68 69 70>;
             bindings = <&kp>, <&kp>;
         };
 
@@ -254,20 +271,59 @@
             bindings = <&mo>, <&m_dot_spc>;
         };
 
+        // Thumb keys and inner keys. "balanced" waits until the other key is released,
+        // so that typing with overlapping fingers still counts as a tap.
+
+        // Hold: modifier (kp <1>)
+        // Tap: backspace, with Shift delete
+
+        th_bspc: thumb_mod_backspace {
+            compatible = "zmk,behavior-hold-tap";
+            #binding-cells = <2>;
+            flavor = "balanced";
+            tapping-term-ms = <200>;
+            quick-tap-ms = <175>;
+            bindings = <&kp>, <&m_bspc>;
+        };
+
+        // Hold: modifier (kp <1>)
+        // Tap: repeat the last key
+
+        th_rep: thumb_mod_repeat {
+            compatible = "zmk,behavior-hold-tap";
+            #binding-cells = <2>;
+            flavor = "balanced";
+            tapping-term-ms = <200>;
+            quick-tap-ms = <175>;
+            bindings = <&kp>, <&key_repeat>;
+        };
+
+        // Hold: layer (mo <1>)
+        // Tap: key (kp <2>)
+
+        th_lay: thumb_layer {
+            compatible = "zmk,behavior-hold-tap";
+            #binding-cells = <2>;
+            flavor = "balanced";
+            tapping-term-ms = <200>;
+            quick-tap-ms = <175>;
+            bindings = <&mo>, <&kp>;
+        };
+
         // Tap Dance: tap multiple times for different outcomes
         /*
          * Tap Dance 0 (td0):
          *
          * Tap 1 (kp ESC)
          * Tap 2 (mo 1) (Neo)
-         * Tap 3 (mo 5) (QWERTY)
+         * Tap 3 (mo 2) (QWERTY)
          */
 
         td0: tap_dance_0 {
             compatible = "zmk,behavior-tap-dance";
             #binding-cells = <0>;
             tapping-term-ms = <200>;
-            bindings = <&kp ESC>, <&tog 1>, <&tog 5>;
+            bindings = <&kp ESC>, <&tog 1>, <&tog 2>;
 
             label = "TapDance-Neo-QWERT";
         };
@@ -311,22 +367,57 @@
             keep-mods = <MOD_RSFT>;
         };
 
+        // Symbol from layer 3 of Neo, for a host with Neo active.
+        // Takes the key position: &m3 FSLH holds Mod3 and taps j, which types ;
+
+        m3: neo_mod3_symbol {
+            compatible = "zmk,behavior-macro-one-param";
+            #binding-cells = <1>;
+            wait-ms = <0>;
+            tap-ms = <5>;
+            bindings
+                = <&macro_press &kp CAPS>
+                , <&macro_param_1to1>
+                , <&macro_tap &kp MACRO_PLACEHOLDER>
+                , <&macro_release &kp CAPS>
+                ;
+        };
+
+        // Pairs with the cursor in between, for a host with Neo active: {} and ''
+
+        neo_braces: neo_braces {
+            compatible = "zmk,behavior-macro";
+            #binding-cells = <0>;
+            wait-ms = <0>;
+            tap-ms = <5>;
+            bindings
+                = <&macro_press &kp CAPS>
+                , <&macro_tap &kp D &kp F>
+                , <&macro_release &kp CAPS>
+                , <&macro_tap &kp LEFT>
+                ;
+        };
+
+        neo_quotes: neo_quotes {
+            compatible = "zmk,behavior-macro";
+            #binding-cells = <0>;
+            wait-ms = <0>;
+            tap-ms = <5>;
+            bindings
+                = <&macro_press &kp CAPS>
+                , <&macro_tap &kp DOT &kp DOT>
+                , <&macro_release &kp CAPS>
+                , <&macro_tap &kp LEFT>
+                ;
+        };
+
         // Tap: comma
         // Shift + tap: semicolon
-        // Ctrl + shift + tap: <
-
-        m_inner_comma: morph_inner_comma {
-            compatible = "zmk,behavior-mod-morph";
-            #binding-cells = <0>;
-            bindings = <&kp SEMICOLON>, <&kp LESS_THAN>;
-
-            mods = <(MOD_LCTL|MOD_RCTL)>;
-        };
 
         m_comma: morph_comma {
             compatible = "zmk,behavior-mod-morph";
             #binding-cells = <0>;
-            bindings = <&kp COMMA>, <&m_inner_comma>;
+            bindings = <&kp COMMA>, <&m3 FSLH>;
 
             mods = <(MOD_LSFT|MOD_RSFT)>;
         };
@@ -390,10 +481,33 @@
                 <&kp LA(I)>; // M-g
         };
 
-    	prog_caps: prog_caps {
-            compatible = "zmk,behavior-caps-word";
+        // Character that is a dead key on a German host: press it, then Space
+
+        dead: dead_key {
+            compatible = "zmk,behavior-macro-one-param";
+            #binding-cells = <1>;
+            wait-ms = <0>;
+            tap-ms = <5>;
+            bindings
+                = <&macro_param_1to1>
+                , <&macro_tap &kp MACRO_PLACEHOLDER>
+                , <&macro_tap &kp SPACE>
+                ;
+        };
+
+        // Both Shift keys together: the caps lock of Neo. ZMK's caps word would end at
+        // d, y, j and ß, because it does not know these key positions as letters.
+
+        neo_caps: neo_caps_lock {
+            compatible = "zmk,behavior-macro";
             #binding-cells = <0>;
-            continue-list = <UNDERSCORE MINUS BACKSPACE DELETE>;
+            wait-ms = <0>;
+            tap-ms = <5>;
+            bindings
+                = <&macro_press &kp LSHFT>
+                , <&macro_tap &kp RSHFT>
+                , <&macro_release &kp LSHFT>
+                ;
         };
 
     };
@@ -403,113 +517,119 @@
 
         /* Keymap 0:
      *
-     * Default Layer (Neo2, original QWERTY)
+     * Default Layer (Base)
      *
-     * This is mostly just the standard Layout with some modifications.
+     * For a host with Neo2 active. The key codes below are key positions,
+     * so &kp SEMI types d. The second line of a key is what it does while held.
      *
      * ,--------------------------------------------------.           ,--------------------------------------------------.
-     * |  Esc   |   1  |   2  |   3  |   4  |   5  |Neo/Md|           | To 4 |   6  |   7  |   8  |   9  |   0  |   -    |
-     * |--------+------+------+------+------+-------------|           |------+------+------+------+------+------+--------|
-     * |  Tab   |   X  |   V  |   L  |   C  |   W  | C-c  |           | C-x  |   K  |   H  |   G  |   F  |   Q  |   ß  \ |
-     * |--------+------+------+------+------+------|------|           |------|------+------+------+------+------+--------|
-     * |  M-w   |   U  |   I  |   A  |   E  |   O  | M-s  |           | M-x  |   S  |   N  |   R  |   T  |   D  |   Y    |
-     * |  CAPS  | LGUI | LSHFT| LALT | LCTRL|      |      |           |      |      | RCTRL| RALT | RSHFT| RGUI | CAPS   | <-- Homerow Mods
-     * |--------+------+------+------+------+------|------'           `------|------+------+------+------+------+--------|
-     * |  LSft  |   Ü  |   Ö  |   Ä  |   P  |   Z  |                         |   B  |   M  |   ,  |   .  |   J  |  RSft  |
+     * |  Esc   |  1   |  2   |  3   |  4   |  5   | Neo  |           | Mod  |  6   |  7   |  8   |  9   |  0   |   -    |
+     * |--------+------+------+------+------+------+------|           |------+------+------+------+------+------+--------|
+     * |  Tab   |  x   |  v   |  l   |  c   |  w   | C-c  |           | C-x  |  k   |  h   |  g   |  f   |  q   |   ß    |
+     * |        |      |      |      |      |      |Emacs |           |Mouse |      |      |      |      |      |        |
+     * |--------+------+------+------+------+------+------|           |------+------+------+------+------+------+--------|
+     * |  Mod3  |  u   |  i   |  a   |  e   |  o   | C-s  |           | M-x  |  s   |  n   |  r   |  t   |  d   |   y    |
+     * |        | GUI  | Alt  |Shift | Ctrl |      | Mod3 |           | Mod3 |      | Ctrl |Shift | Alt  | GUI  |  Mod3  |
+     * |--------+------+------+------+------+------+------'           `------+------+------+------+------+------+--------|
+     * | Shift  |  ü   |  ö   |  ä   |  p   |  z   |                         |  b   |  m   |  ,   |  .   |  j   | Shift  |
      * |--------+------+------+------+------+------'                         `------+------+------+------+------+--------|
-     * |  Fn    | ESC  | Kp   | LEFT | RIGHT|                                       |  UP  | DOWN |   [  |   ]  | Fn     |
+     * |   Fn   |Space |  Kp  | Left |Right |                                       |  Up  | Down | C-a  |  ´   |   Fn   |
+     * |   Kp   |      |      |      |      |                                       |      |      |      |      | Emacs  |
      * `------------------------------------'                                       `------------------------------------'
-     *                                        ,-------------.       ,-------------.
-     *                                        | CTRL | ALT  |       | LGUI | CTRL |
-     *                                 ,------|------|------|       |------+------+------.
-     *                                 |      |      | Mod3 |       | Mod3 |      |      |
-     *                                 | SHIFT| SPC  |------|       |------| RET  | SHIFT|
-     *                                 |      |      | Mod4 |       | Mod4 |      |      |
-     *                                 `--------------------'       `--------------------'
+     *                                      ,-------------.           ,-------------.
+     *                                      | Ctrl | Alt  |           | GUI  | Ctrl |
+     *                               ,------|------|------|           |------|------|------.
+     *                               |      |      | Mod3 |           | Mod3 |      |      |
+     *                               | Bksp |Repeat|------|           |------|Enter |Space |
+     *                               | Ctrl | Alt  |  Kp  |           | Mod4 |      |  Kp  |
+     *                               `--------------------'           `--------------------'
      */
 
         default_layer {
             display-name = "Base";
             bindings = <
-&mo_tog 7 7      &kp N1          &kp N2            &kp N3          &kp N4           &kp N5          &mo_tog 1 1                                                          &mo 4                 &kp N6          &kp N7           &kp N8          &kp N9            &kp N0             &kp MINUS
-&kp TAB          &kp Q           &kp W             &kp E           &kp R            &kp T           &mo_sl 12 12                                                         &mo_sl 13 13          &kp Y           &kp U            &kp I           &kp O             &kp P              &kp LBKT
-&kp CAPS         &hm LGUI A    &hm LALT S        &hm LSHFT D     &hm LCTRL F      &hm RALT G      &htm CAPS LC(H)   &kp LCTRL     &kp LALT      &kp LGUI       &kp RCTRL  &htm CAPS LA(Q)    &hm RALT H      &hm RCTRL J      &hm RSHIFT K    &hm LALT L        &hm RGUI SEMI      &hm CAPS SQT
-&kp LSHFT  &kp Z       &kp X             &kp C           &kp V            &kp B                                           &kp_skq CAPS CAPS  &kp_skq BSLH BSLH                       &kp N           &kp M            &m_comma        &kp DOT           &kp FSLH           &kp RSHFT
-&mo_sl 2 3       &m_dot_spc      &mo_tog 2 2       &htm CAPS LEFT   &htm LGUI RIGHT                   &kp BSPC  &key_repeat   &mo_tog 2 2   &kp RIGHT_ALT  &kp ENTER  &kp SPACE            &htm CAPS UP     &htm RALT DOWN  &htm CAPS LBKT    &htm RALT RBKT     &mo_sl 12 3
+&kp ESC     &kp N1       &kp N2       &kp N3        &kp N4        &kp N5  &mo_tog 1 1                                                                        &mo 4             &kp N6  &kp N7        &kp N8        &kp N9       &kp N0          &kp MINUS
+&kp TAB     &kp Q        &kp W        &kp E         &kp R         &kp T   &th_lay 12 LC(R)                                                                   &th_lay 13 LC(Q)  &kp Y   &kp U         &kp I         &kp O        &kp P           &kp LBKT
+&kp CAPS    &hml LGUI A  &hml LALT S  &hml LSHFT D  &hml LCTRL F  &kp G   &htm CAPS LC(H)   &kp LCTRL       &kp LALT           &kp LGUI           &kp RCTRL  &htm CAPS LA(Q)   &kp H   &hmr RCTRL J  &hmr RSHFT K  &hmr LALT L  &hmr RGUI SEMI  &hmr CAPS SQT
+&kp LSHFT   &kp Z        &kp X        &kp C         &kp V         &kp B                                     &kp_skq CAPS CAPS  &kp_skq BSLH BSLH                               &kp N   &kp M         &m_comma      &kp DOT      &kp FSLH        &kp RSHFT
+&mo_sl 5 3  &m_dot_spc   &mo_tog 5 5  &kp LEFT      &kp RIGHT             &th_bspc LCTRL 0  &th_rep LALT 0  &mo_tog 5 5        &kp RIGHT_ALT      &kp ENTER  &th_lay 5 SPACE           &kp UP        &kp DOWN      &kp LC(D)    &kp RBKT        &mo_sl 12 3
             >;
         };
 
         /* Keymap 1:
      *
-     * Hardware Neo2
+     * Hardware Neo2 (Neo)
      *
-     * This is a hardware implementation of Neo2. Allowing to type in Neo2 even if it is not installed.
+     * Neo2 for a host with a German QWERTZ layout, for example in a boot menu or
+     * on another computer.
      *
      * ,--------------------------------------------------.           ,--------------------------------------------------.
-     * |  Esc   |   1  |   2  |   3  |   4  |   5  | trans|           | To 4 |   6  |   7  |   8  |   9  |   0  |   -    |
-     * |--------+------+------+------+------+-------------|           |------+------+------+------+------+------+--------|
-     * |  Tab   |   X  |   V  |   L  |   C  |   W  | C-c  |           | C-x  |   K  |   H  |   G  |   F  |   Q  |   ß    |
-     * |--------+------+------+------+------+------|------|           |------|------+------+------+------+------+--------|
-     * | HMod3  |   U  |   I  |   A  |   E  |   O  | M-s  |           | M-x  |   S  |   N  |   R  |   T  |   D  |   Y    |
-     * |--------+------+------+------+------+------|------'           `------|------+------+------+------+------+--------|
-     * |  LSft  |  Ü [ |  Ö / |  Ä ; |   P  |   Z  |                         |   B  |   M  |   ,  |   .  |   J  |  RSft  |
+     * |   ´    |  1   |  2   |  3   |  4   |  5   |      |           | Mod  |  6   |  7   |  8   |  9   |  0   |   -    |
+     * |--------+------+------+------+------+------+------|           |------+------+------+------+------+------+--------|
+     * |  Tab   |  x   |  v   |  l   |  c   |  w   |  Kp  |           |  Kp  |  k   |  h   |  g   |  f   |  q   |   ß    |
+     * |--------+------+------+------+------+------+------|           |------+------+------+------+------+------+--------|
+     * | HMod3  |  u   |  i   |  a   |  e   |  o   |HMod3 |           |HMod3 |  s   |  n   |  r   |  t   |  d   |   y    |
+     * |--------+------+------+------+------+------+------'           `------+------+------+------+------+------+--------|
+     * | Shift  |  ü   |  ö   |  ä   |  p   |  z   |                         |  b   |  m   |  ,   |  .   |  j   | Shift  |
      * |--------+------+------+------+------+------'                         `------+------+------+------+------+--------|
-     * |  Fn    | ESC  | LGUI | LEFT | RIGHT|                                       |  UP  | DOWN |   [  |   ]  | Fn     |
+     * |   Fn   | Esc  |  Kp  | Left |Right |                                       |  Up  | Down |  ü   |  +   |        |
+     * |   Kp   |      |      |      |      |                                       |      |      |      |      |        |
      * `------------------------------------'                                       `------------------------------------'
-     *                                        ,-------------.       ,-------------.
-     *                                        | trans| trans|       | trans| trans|
-     *                                 ,------|------|------|       |------+------+------.
-     *                                 |      |      | trans|       | Mod3 |      |      |
-     *                                 | trans| trans|------|       |------| trans| trans|
-     *                                 |      |      | trans|       | Mod4 |      |      |
-     *                                 `--------------------'       `--------------------'
+     *                                      ,-------------.           ,-------------.
+     *                                      |      |      |           |      |      |
+     *                               ,------|------|------|           |------|------|------.
+     *                               |      |      |HMod3 |           |HMod3 |      |      |
+     *                               |      |      |------|           |------|      |      |
+     *                               |      |      |  Kp  |           |  Kp  |      |      |
+     *                               `--------------------'           `--------------------'
      */
 
         neo_layer {
             display-name = "Neo";
             bindings = <
-&kp EQUAL    &kp N1    &kp N2      &kp N3    &kp N4     &kp N5  &trans                                      &mo 4   &kp N6  &kp N7  &kp N8     &kp N9    &kp N0    &kp MINUS
-&kp TAB      &kp X     &kp V       &kp L     &kp C      &kp W   &mo 2                                       &mo 2   &kp K   &kp H   &kp G      &kp F     &kp Q     &kp BSLH
-&mo 6        &kp U     &kp I       &kp A     &kp E      &kp O   &mo 6   &trans  &trans      &trans  &trans  &mo 6   &kp S   &kp N   &kp R      &kp T     &kp D     &kp Z
-&kp LSHFT    &kp LBKT  &kp SLASH   &kp SEMI  &kp P      &kp Y                   &mo 6       &mo 6                   &kp B   &kp M   &kp COMMA  &kp DOT   &kp J     &kp RSHFT
-&mo_sl 2 3   &kp ESC   &mo_sl 2 2  &kp LEFT  &kp RIGHT          &trans  &trans  &mo 2       &mo 2   &trans  &trans          &kp UP  &kp DOWN   &kp LBKT  &kp RBKT  &trans
+&kp EQUAL   &kp N1    &kp N2      &kp N3    &kp N4     &kp N5  &trans                                  &mo 4   &kp N6  &kp N7  &kp N8     &kp N9    &kp N0    &kp FSLH
+&kp TAB     &kp X     &kp V       &kp L     &kp C      &kp W   &mo 5                                   &mo 5   &kp K   &kp H   &kp G      &kp F     &kp Q     &kp MINUS
+&mo 6       &kp U     &kp I       &kp A     &kp E      &kp O   &mo 6   &trans  &trans  &trans  &trans  &mo 6   &kp S   &kp N   &kp R      &kp T     &kp D     &kp Z
+&kp LSHFT   &kp LBKT  &kp SEMI    &kp SQT   &kp P      &kp Y                   &mo 6   &mo 6                   &kp B   &kp M   &kp COMMA  &kp DOT   &kp J     &kp RSHFT
+&mo_sl 5 3  &kp ESC   &mo_sl 5 5  &kp LEFT  &kp RIGHT          &trans  &trans  &mo 5   &mo 5   &trans  &trans          &kp UP  &kp DOWN   &kp LBKT  &kp RBKT  &trans
             >;
         };
 
         /* Keymap 2:
      *
-     * Keypad (Kp, Mod4)
+     * QWERTZ Layer (QWERT)
      *
-     * This is a hardware implementation of the Neo2-Mod4 Keypad Layer.
+     * This is the poor mans QWERTZ. Sometimes you need to enter in QWERTZ even if Neo is active.
+     * It lies below Fn, Mod and Kp, so that these work here too.
      *
      * ,--------------------------------------------------.           ,--------------------------------------------------.
-     * |  Esc   | trans| trans| trans| trans| trans| trans|           | To 4 | M-f  |  NUM |   =  |   /  |   *  |   -    |
-     * |--------+------+------+------+------+-------------|           |------+------+------+------+------+------+--------|
-     * |  Tab   | Pg_Up| BKSP |  UP  |  DEL | Pg_Dn| trans|           | trans| C-h  |   7  |   8  |   9  |   -  |   \    |
-     * |--------+------+------+------+------+------|------|           |------|------+------+------+------+------+--------|
-     * |  Mod3  | HOME | LEFT | DOWN | RIGHT| END  | trans|           | trans| M-s  |   4  |   5  |   6  |   +  |   '    |
-     * |--------+------+------+------+------+------|------'           `------|------+------+------+------+------+--------|
-     * |  LSft  | ESC  |  TAB | INS  | RET  | UNDO |                         |   :  |   1  |   2  |   3  |  RET |  RSft  |
+     * |  Esc   |  1   |  2   |  3   |  4   |  5   | Base |           | Mod  |  6   |  7   |  8   |  9   |  0   |   ß    |
+     * |--------+------+------+------+------+------+------|           |------+------+------+------+------+------+--------|
+     * |  Tab   |  q   |  w   |  e   |  r   |  t   |      |           |      |  z   |  u   |  i   |  o   |  p   |   ü    |
+     * |--------+------+------+------+------+------+------|           |------+------+------+------+------+------+--------|
+     * |  Mod3  |  a   |  s   |  d   |  f   |  g   |      |           |      |  h   |  j   |  k   |  l   |  ö   |   ä    |
+     * |--------+------+------+------+------+------+------'           `------+------+------+------+------+------+--------|
+     * | Shift  |  y   |  x   |  c   |  v   |  b   |                         |  n   |  m   |  ,   |  .   |  -   | Shift  |
      * |--------+------+------+------+------+------'                         `------+------+------+------+------+--------|
-     * |  MacOST|HMod3 | trans| BriDn| BriUp|                                       | VolUp| VolDn| MUTE | PLAY | Fn     |
+     * |        |      | GUI  | Left |Right |                                       |  Up  | Down |  ß   |  ´   |        |
      * `------------------------------------'                                       `------------------------------------'
-     *                                        ,-------------.       ,-------------.
-     *                                        | trans| trans|       | trans| trans|
-     *                                 ,------|------|------|       |------+------+------.
-     *                                 |      |      | trans|       | trans|      |      |
-     *                                 | trans| trans|------|       |------| DEL  |  0   |
-     *                                 |      |      | trans|       | trans|      |      |
-     *                                 `--------------------'       `--------------------'
+     *                                      ,-------------.           ,-------------.
+     *                                      | Ctrl | Alt  |           | GUI  | Ctrl |
+     *                               ,------|------|------|           |------|------|------.
+     *                               |      |      | Mod3 |           | Mod3 |      |      |
+     *                               | Bksp | Del  |------|           |------|Enter |Space |
+     *                               |      |      |  Kp  |           | Mod4 |      |  Kp  |
+     *                               `--------------------'           `--------------------'
      */
 
-        keypad {
-            display-name = "Kp";
+        qwert_layer {
+            display-name = "QWERT";
             bindings = <
-&trans       &kp N1     &kp N2    &kp N3        &kp N4        &kp N5      &trans                                       &mo 4         &kp LA(O)  &kp KP_NUM    &kp KP_EQUAL  &kp KP_DIVIDE  &kp KP_MULTIPLY   &kp MINUS
-&kp TAB      &kp PG_UP  &m_bspc   &kp UP        &kp DEL       &kp PG_DN   &trans                                       &trans        &kp LC(U)  &kp N7     &kp N8     &kp N9      &kp KP_MINUS      &kp BSLH
-&kp CAPS     &kp HOME   &kp LEFT  &kp DOWN      &kp RIGHT     &kp END     &trans  &trans  &trans      &trans  &trans   &trans        &kp LA(H)  &kp N4     &kp N5     &kp N6      &kp KP_PLUS       &kp SQT
-&trans       &kp ESC    &kp TAB   &kp LG(V)     &kp RET       &kp K_UNDO                  &trans      &trans                         &kp COLON  &kp N1     &kp N2     &kp N3      &kp KP_ENTER      &kp RSHFT
-&mo_tog 7 5  &mo 6      &trans    &kp C_BRI_DN  &kp C_BRI_UP              &trans  &trans  &trans      &trans  &kp DEL  &kp NUMBER_0             &kp C_VOL_UP  &kp C_VOL_DN  &kp C_MUTE     &kp K_PLAY_PAUSE  &trans
+&kp ESC    &kp N1   &kp N2    &kp N3    &kp N4     &kp N5  &to 0                                                   &mo 4        &kp N6  &kp N7     &kp N8     &kp N9    &kp N0     &kp LBKT
+&kp TAB    &kp P    &kp T     &kp F     &kp K      &kp L   &trans                                                  &trans       &kp B   &kp A      &kp S      &kp G     &kp V      &kp Z
+&kp CAPS   &kp D    &kp H     &kp SEMI  &kp O      &kp I   &trans   &kp LCTRL  &kp LALT  &kp LGUI       &kp RCTRL  &trans       &kp U   &kp SLASH  &kp Y      &kp E     &kp X      &kp C
+&kp LSHFT  &kp SQT  &kp Q     &kp R     &kp W      &kp N                       &kp CAPS  &kp BACKSLASH                          &kp J   &kp M      &kp COMMA  &kp DOT   &kp MINUS  &kp RSHFT
+&trans     &trans   &kp LGUI  &kp LEFT  &kp RIGHT          &m_bspc  &kp DEL    &mo 5     &kp RIGHT_ALT  &kp ENTER  &lt_spc 5 0          &kp UP     &kp DOWN   &kp LBKT  &kp RBKT   &trans
             >;
         };
 
@@ -517,32 +637,32 @@
      *
      * Function Keys (Fn)
      *
-     * This is the function layer (Fn).
+     * Tap the outer bottom keys of the base layer, then a key of the number row.
      *
      * ,--------------------------------------------------.           ,--------------------------------------------------.
-     * |  F1    | F2   | F3   | F4   | F5   | F6   | QWERT|           | Mo 4 | F7   |  F8  |  F9  | F10  | F11  | F12    |
-     * |--------+------+------+------+------+-------------|           |------+------+------+------+------+------+--------|
-     * |  trans | trans| trans| trans| trans| trans| trans|           | trans| trans| trans| trans| trans| trans| trans  |
-     * |--------+------+------+------+------+------|------|           |------|------+------+------+------+------+--------|
-     * |  trans | trans| trans| trans| trans| trans| trans|           | trans| trans| trans| trans| trans| trans| trans  |
-     * |--------+------+------+------+------+------|------'           `------|------+------+------+------+------+--------|
-     * |  trans | trans| trans| trans| trans| trans|                         | trans| trans| trans| trans| trans| trans  |
+     * |   F1   |  F2  |  F3  |  F4  |  F5  |  F6  |QWERTZ|           | Mod  |  F7  |  F8  |  F9  | F10  | F11  |  F12   |
+     * |--------+------+------+------+------+------+------|           |------+------+------+------+------+------+--------|
+     * |        |      |      |      |      |      |  -   |           |  -   |      |      |      |      |      |        |
+     * |--------+------+------+------+------+------+------|           |------+------+------+------+------+------+--------|
+     * |        |      |      |      |      |      |  -   |           |  -   |      |      |      |      |      |        |
+     * |--------+------+------+------+------+------+------'           `------+------+------+------+------+------+--------|
+     * |        |      |      |      |      |      |                         |      |      |      |      |      |        |
      * |--------+------+------+------+------+------'                         `------+------+------+------+------+--------|
-     * |  trans | trans| trans| trans| trans|                                       | trans| trans| trans| trans| trans  |
+     * |        |      |      |      |      |                                       |      |      |      |      |        |
      * `------------------------------------'                                       `------------------------------------'
-     *                                        ,-------------.       ,-------------.
-     *                                        | trans| trans|       | trans| trans|
-     *                                 ,------|------|------|       |------+------+------.
-     *                                 |      |      | trans|       | trans|      |      |
-     *                                 | trans| trans|------|       |------| trans| trans|
-     *                                 |      |      | trans|       | trans|      |      |
-     *                                 `--------------------'       `--------------------'
+     *                                      ,-------------.           ,-------------.
+     *                                      |      |      |           | Menu |      |
+     *                               ,------|------|------|           |------|------|------.
+     *                               |      |      |      |           |      |      |      |
+     *                               |Space |      |------|           |------|      |      |
+     *                               |      |      |      |           |      |      |      |
+     *                               `--------------------'           `--------------------'
      */
 
         fn {
             display-name = "Fn";
             bindings = <
-&kp F1  &kp F2  &kp F3  &kp F4  &kp F5  &kp F6  &mo_tog 5 5                                         &mo 4   &kp F7  &kp F8  &kp F9  &kp F10  &kp F11  &kp F12
+&kp F1  &kp F2  &kp F3  &kp F4  &kp F5  &kp F6  &mo_tog 2 2                                         &mo 4   &kp F7  &kp F8  &kp F9  &kp F10  &kp F11  &kp F12
 &trans  &trans  &trans  &trans  &trans  &trans  &none                                               &none   &trans  &trans  &trans  &trans   &trans   &trans
 &trans  &trans  &trans  &trans  &trans  &trans  &none        &trans  &trans      &kp K_APP  &trans  &none   &trans  &trans  &trans  &trans   &trans   &trans
 &trans  &trans  &trans  &trans  &trans  &trans                       &trans      &trans                     &trans  &trans  &trans  &trans   &trans   &trans
@@ -554,73 +674,75 @@
      *
      * Keyboard Modification Layer (Mod)
      *
-     * This is the Mod Layer.
+     * Bluetooth, output, lights and firmware.
      *
      * ,--------------------------------------------------.           ,--------------------------------------------------.
-     * |  trans | trans| trans| trans| trans| trans| trans|           | trans| trans| trans| trans| trans| trans| trans  |
-     * |--------+------+------+------+------+-------------|           |------+------+------+------+------+------+--------|
-     * |  trans | trans| trans| trans| trans| trans| trans|           | trans| trans| trans| trans| trans| trans| trans  |
-     * |--------+------+------+------+------+------|------|           |------|------+------+------+------+------+--------|
-     * |  trans | trans| trans| trans| trans| trans| trans|           | trans| trans| trans| trans| trans| trans| trans  |
-     * |--------+------+------+------+------+------|------'           `------|------+------+------+------+------+--------|
-     * |  trans | trans| trans| trans| trans| trans|                         | trans| trans| trans| trans| trans| trans  |
+     * | USB/BT | BT 1 | BT 2 | BT 3 | BT 4 | BT 5 |  -   |           |      |  -   |  -   |  -   |  -   |  -   |  Lock  |
+     * |--------+------+------+------+------+------+------|           |------+------+------+------+------+------+--------|
+     * |  USB   |  BT  |  -   |  -   |  -   |  -   | Boot |           | Boot |  -   |  -   |  -   |  -   |  -   |   -    |
+     * |--------+------+------+------+------+------+------|           |------+------+------+------+------+------+--------|
+     * | Studio |  -   |  -   |  -   |  -   |  -   |  -   |           | Batt |  -   |  -   |  -   |  -   |  -   |   -    |
+     * |--------+------+------+------+------+------+------'           `------+------+------+------+------+------+--------|
+     * |   -    |  -   |  -   |  -   |Vers. |  -   |                         |  -   |  -   |  -   |  -   |  -   |   -    |
      * |--------+------+------+------+------+------'                         `------+------+------+------+------+--------|
-     * |  trans | trans| trans| trans| trans|                                       | trans| trans| trans| trans| trans  |
+     * |   -    |  -   |  -   |  -   |  -   |                                       |Light+|Light-|LightC|  -   |   -    |
      * `------------------------------------'                                       `------------------------------------'
-     *                                        ,-------------.       ,-------------.
-     *                                        | trans| trans|       | trans| trans|
-     *                                 ,------|------|------|       |------+------+------.
-     *                                 |      |      | trans|       | trans|      |      |
-     *                                 | trans| trans|------|       |------| trans| trans|
-     *                                 |      |      | trans|       | trans|      |      |
-     *                                 `--------------------'       `--------------------'
+     *                                      ,-------------.           ,-------------.
+     *                                      | BT < | BT > |           |BTclr |  -   |
+     *                               ,------|------|------|           |------|------|------.
+     *                               |      |      |RGB + |           | Hue  |      |      |
+     *                               |  -   | RGB  |------|           |------|Light | RGB  |
+     *                               |      |      |RGB - |           | Hue  |      |      |
+     *                               `--------------------'           `--------------------'
      */
 
         mod {
             display-name = "Mod";
             bindings = <
-&out OUT_TOG    &bt BT_SEL 0  &bt BT_SEL 1  &bt BT_SEL 2  &bt BT_SEL 3  &bt BT_SEL 4  &none                                                                     &trans           &none  &none       &none       &none  &none  &kp K_LOCK
-&out OUT_USB    &out OUT_BLE  &none         &none         &none         &none         &bootloader                                                               &bootloader      &none  &none       &none       &none  &none  &none
-&studio_unlock  &none         &none         &none         &none         &none         &none            &bt BT_PRV       &bt BT_NXT      &bt BT_CLR  &none       &stp STP_BAT     &none  &none       &none       &none  &none  &none
-&none           &none         &none         &none         &macro_ver    &none                                           &rgb_ug RGB_BRI  &rgb_ug RGB_HUI                         &none  &none       &none       &none  &none  &none
-&none           &none         &none         &none         &none                       &soft_off        &rgb_ug RGB_TOG  &rgb_ug RGB_BRD  &rgb_ug RGB_HUI  &bl BL_TOG  &rgb_ug RGB_TOG   &bl BL_INC  &bl BL_DEC  &bl BL_CYCLE  &none  &none
+&out OUT_TOG    &bt BT_SEL 0  &bt BT_SEL 1  &bt BT_SEL 2  &bt BT_SEL 3  &bt BT_SEL 4  &none                                                                       &trans           &none  &none       &none       &none         &none  &kp K_LOCK
+&out OUT_USB    &out OUT_BLE  &none         &none         &none         &none         &bootloader                                                                 &bootloader      &none  &none       &none       &none         &none  &none
+&studio_unlock  &none         &none         &none         &none         &none         &none        &bt BT_PRV       &bt BT_NXT       &bt BT_CLR       &none       &stp STP_BAT     &none  &none       &none       &none         &none  &none
+&none           &none         &none         &none         &macro_ver    &none                                       &rgb_ug RGB_BRI  &rgb_ug RGB_HUI                               &none  &none       &none       &none         &none  &none
+&none           &none         &none         &none         &none                       &none        &rgb_ug RGB_TOG  &rgb_ug RGB_BRD  &rgb_ug RGB_HUI  &bl BL_TOG  &rgb_ug RGB_TOG         &bl BL_INC  &bl BL_DEC  &bl BL_CYCLE  &none  &none
             >;
         };
 
         /* Keymap 5:
      *
-     * QWERTY Layer (QWERT)
+     * Keypad (Kp, Mod4)
      *
-     * This is the poor mans QWERTY. Sometimes you need to enter in qwerty even if neo is active.
+     * The positions follow layer 4 of Neo2: arrows on the left, numbers on the right.
+     * Bottom left: tap switches the MacOS layer, hold opens Media.
      *
      * ,--------------------------------------------------.           ,--------------------------------------------------.
-     * |  Esc   |   1  |   2  |   3  |   4  |   5  | To 0 |           | To 4 |   6  |   7  |   8  |   9  |   0  |   -    |
-     * |--------+------+------+------+------+-------------|           |------+------+------+------+------+------+--------|
-     * |  Tab   |   Q  |   W  |   E  |   R  |   T  | trans|           | trans|   Z  |   U  |   I  |   O  |   P  |  Ü [   |
-     * |--------+------+------+------+------+------|------|           |------|------+------+------+------+------+--------|
-     * | HMod3  |   A  |   S  |   D  |   F  |   G  | trans|           | trans|   H  |   J  |   K  |   L  |  Ö : |  Ä ;   |
-     * |--------+------+------+------+------+------|------'           `------|------+------+------+------+------+--------|
-     * |  LSft  |   Y  |   X  |   C  |   V  |   B  |                         |   N  |   M  |   ,  |   .  |   /  |  RSft  |
+     * |        |  1   |  2   |  3   |  4   |  5   |      |           | Mod  | M-f  | Tab  |  =   |  /   |  *   |   -    |
+     * |--------+------+------+------+------+------+------|           |------+------+------+------+------+------+--------|
+     * |  Tab   | PgUp | Bksp |  Up  | Del  | PgDn |      |           |      | C-h  |  7   |  8   |  9   |  +   |   -    |
+     * |--------+------+------+------+------+------+------|           |------+------+------+------+------+------+--------|
+     * |  Mod3  | Home | Left | Down |Right | End  |      |           |      | M-s  |  4   |  5   |  6   |  ,   |   .    |
+     * |--------+------+------+------+------+------+------'           `------+------+------+------+------+------+--------|
+     * |        | Esc  | Tab  | Ins  |Enter | Undo |                         |  :   |  1   |  2   |  3   |Enter | Shift  |
      * |--------+------+------+------+------+------'                         `------+------+------+------+------+--------|
-     * |  Mo 0  | trans| LGUI | LEFT | RIGHT|                                       |  UP  | DOWN |   [  |   ]  | Fn     |
+     * | MacOS  |HMod3 |      |BriDn |BriUp |                                       |VolUp |VolDn | Mute | Play |        |
+     * | Media  |      |      |      |      |                                       |      |      |      |      |        |
      * `------------------------------------'                                       `------------------------------------'
-     *                                        ,-------------.       ,-------------.
-     *                                        | LCTL | LALT |       | LGUI | RCTL |
-     *                                 ,------|------|------|       |------+------+------.
-     *                                 |      |      | CAPS |       | \    |      |      |
-     *                                 | BSPC | DEL  |------|       |------| RET  | Space|
-     *                                 |      |      |HMod4 |       | RALT |      |      |
-     *                                 `--------------------'       `--------------------'
+     *                                      ,-------------.           ,-------------.
+     *                                      |      |      |           |      |      |
+     *                               ,------|------|------|           |------|------|------.
+     *                               |      |      |      |           |      |      |      |
+     *                               |      |      |------|           |------| Del  |  0   |
+     *                               |      |      |      |           |      |      |      |
+     *                               `--------------------'           `--------------------'
      */
 
-        qwert_layer {
-            display-name = "QWERT";
+        keypad {
+            display-name = "Kp";
             bindings = <
-&kp ESC    &kp N1   &kp N2    &kp N3    &kp N4     &kp N5  &to 0                                                       &mo 4        &kp N6  &kp N7     &kp N8     &kp N9    &kp N0     &kp LBRC
-&kp TAB    &kp P    &kp T     &kp F     &kp K      &kp L   &trans                                                      &trans       &kp B   &kp A      &kp S      &kp G     &kp V      &kp Z
-&mo 6      &kp D    &kp H     &kp SEMI  &kp O      &kp I   &trans   &kp LCTRL  &kp LALT      &kp LGUI       &kp RCTRL  &trans       &kp U   &kp SLASH  &kp Y      &kp E     &kp X      &kp C
-&kp LSHFT  &kp SQT  &kp Q     &kp R     &kp W      &kp N                       &kp CAPS      &kp BACKSLASH                          &kp J   &kp M      &kp COMMA  &kp DOT   &kp MINUS  &kp RSHFT
-&mo 0      &trans   &kp LGUI  &kp LEFT  &kp RIGHT          &m_bspc  &kp DEL    &mo 2         &kp RIGHT_ALT  &kp ENTER  &lt_spc 2 0          &kp UP     &kp DOWN   &kp LBKT  &kp RBKT   &mo 0
+&trans       &kp N1     &kp N2    &kp N3        &kp N4        &kp N5      &trans                                   &mo 4         &kp LA(O)  &kp KP_NUM    &kp KP_EQUAL  &kp KP_DIVIDE  &kp KP_MULTIPLY   &kp MINUS
+&kp TAB      &kp PG_UP  &m_bspc   &kp UP        &kp DEL       &kp PG_DN   &trans                                   &trans        &kp LC(U)  &kp N7        &kp N8        &kp N9         &kp KP_PLUS       &kp KP_MINUS
+&kp CAPS     &kp HOME   &kp LEFT  &kp DOWN      &kp RIGHT     &kp END     &trans  &trans  &trans  &trans  &trans   &trans        &kp LA(H)  &kp N4        &kp N5        &kp N6         &kp COMMA         &kp DOT
+&trans       &kp ESC    &kp TAB   &kp INS       &kp RET       &kp K_UNDO                  &trans  &trans                         &m3 SEMI   &kp N1        &kp N2        &kp N3         &kp KP_ENTER      &kp RSHFT
+&mo_tog 7 8  &mo 6      &trans    &kp C_BRI_DN  &kp C_BRI_UP              &trans  &trans  &trans  &trans  &kp DEL  &kp NUMBER_0             &kp C_VOL_UP  &kp C_VOL_DN  &kp C_MUTE     &kp K_PLAY_PAUSE  &trans
             >;
         };
 
@@ -628,36 +750,37 @@
      *
      * Hardware Neo2 Layer 3 (HMod3)
      *
-     * This is the hardware implementation of the Neo2 Mod3 Layer (Special Characters).
+     * The special characters of Neo2 (Mod3) for a host with a German layout.
+     * MacOS needs other keys for [ ] { } \ | @ ~, these belong in layer 10.
      *
      * ,--------------------------------------------------.           ,--------------------------------------------------.
-     * |  trans | trans| trans| trans| trans| trans| trans|           | trans| trans| trans| trans| trans| trans| trans  |
-     * |--------+------+------+------+------+-------------|           |------+------+------+------+------+------+--------|
-     * |  trans | trans| trans| trans| trans| trans| trans|           | trans| trans| trans| trans| trans| trans| trans  |
-     * |--------+------+------+------+------+------|------|           |------|------+------+------+------+------+--------|
-     * |  trans | trans| trans| trans| trans| trans| trans|           | trans| trans| trans| trans| trans| trans| trans  |
-     * |--------+------+------+------+------+------|------'           `------|------+------+------+------+------+--------|
-     * |  trans | trans| trans| trans| trans| trans|                         | trans| trans| trans| trans| trans| trans  |
+     * |        |      |      |      |      |      |      |           | Mod  |      |      |      |      |      |        |
+     * |--------+------+------+------+------+------+------|           |------+------+------+------+------+------+--------|
+     * |        |  -   |  _   |  [   |  ]   |  ^   |      |           |      |  !   |  <   |  >   |  =   |  &   |        |
+     * |--------+------+------+------+------+------+------|           |------+------+------+------+------+------+--------|
+     * |        |  \   |  /   |  {   |  }   |  *   |      |           |      |  ?   |  (   |  )   |  -   |  :   |   @    |
+     * |--------+------+------+------+------+------+------'           `------+------+------+------+------+------+--------|
+     * |        |  #   |  $   |  |   |  ~   |  `   |                         |  +   |  %   |  "   |  '   |  ;   |        |
      * |--------+------+------+------+------+------'                         `------+------+------+------+------+--------|
-     * |  trans | trans| trans| trans| trans|                                       | trans| trans| trans| trans| trans  |
+     * |        |      |      |      |      |                                       |      |      |      |      |        |
      * `------------------------------------'                                       `------------------------------------'
-     *                                        ,-------------.       ,-------------.
-     *                                        | trans| trans|       | trans| trans|
-     *                                 ,------|------|------|       |------+------+------.
-     *                                 |      |      | trans|       | trans|      |      |
-     *                                 | trans| trans|------|       |------| trans| trans|
-     *                                 |      |      | trans|       | trans|      |      |
-     *                                 `--------------------'       `--------------------'
+     *                                      ,-------------.           ,-------------.
+     *                                      |  -   |  -   |           |      |  -   |
+     *                               ,------|------|------|           |------|------|------.
+     *                               |      |      |  -   |           |  -   |      |      |
+     *                               |      |      |------|           |------|      |      |
+     *                               |      |      |      |           |      |      |      |
+     *                               `--------------------'           `--------------------'
      */
 
         hw_layer_3 {
             display-name = "HWLayer3";
             bindings = <
-&trans  &trans     &trans     &trans    &trans     &trans     &trans                                      &mo 4   &trans     &trans     &trans    &trans     &trans     &trans
-&trans  &kp UNDER  &kp QMARK  &kp LBKT  &kp RBKT   &kp CARET  &trans                                      &trans  &kp EXCL   &kp LT     &kp GT    &kp RPAR   &kp CARET  &trans
-&trans  &kp BSLH   &kp AMPS   &kp STAR  &kp LPAR   &kp RBRC   &trans  &none   &none       &trans  &none   &trans  &kp UNDER  &kp LPAR   &kp RPAR  &kp FSLH   &kp GT     &kp AT
-&trans  &kp BSLH   &kp DLLR   &kp PIPE  &kp TILDE  &kp GRAVE                  &none       &none                   &kp RBKT   &kp PRCNT  &kp AT    &kp SQT    &kp LT     &trans
-&trans  &trans     &trans     &trans    &trans                &trans  &trans  &trans      &trans  &trans  &trans             &trans     &trans    &trans     &trans     &trans
+&trans  &trans         &trans     &trans        &trans        &trans           &trans                                  &mo 4   &trans     &trans      &trans        &trans        &trans     &trans
+&trans  &none          &kp QMARK  &kp RA(N8)    &kp RA(N9)    &dead GRAVE      &trans                                  &trans  &kp EXCL   &kp NUBS    &kp LS(NUBS)  &kp RPAR      &kp CARET  &trans
+&trans  &kp RA(MINUS)  &kp AMPS   &kp RA(N7)    &kp RA(N0)    &kp RBRC         &trans  &none   &none   &trans  &none   &trans  &kp UNDER  &kp LS(N8)  &kp LS(N9)    &kp FSLH      &kp GT     &kp RA(Q)
+&trans  &kp BSLH       &kp DLLR   &kp RA(NUBS)  &kp RA(RBKT)  &dead LS(EQUAL)                  &none   &none                   &kp RBKT   &kp PRCNT   &kp AT        &kp LS(BSLH)  &kp LT     &trans
+&trans  &trans         &trans     &trans        &trans                         &trans  &trans  &trans  &trans  &trans  &trans             &trans      &trans        &trans        &trans     &trans
             >;
         };
 
@@ -665,36 +788,36 @@
      *
      * Media Keys (Media)
      *
-     * This is the hardware implementation of the Neo2 Mod3 Layer (Special Characters).
+     * Browser key, and pairs of brackets and quotes with the cursor in between.
      *
      * ,--------------------------------------------------.           ,--------------------------------------------------.
-     * |  trans | trans| trans| trans| trans| trans| trans|           | trans| trans| trans| trans| trans| trans| trans  |
-     * |--------+------+------+------+------+-------------|           |------+------+------+------+------+------+--------|
-     * |  trans | trans| trans| trans| trans| trans| trans|           | trans| trans| trans| trans| trans| trans| trans  |
-     * |--------+------+------+------+------+------|------|           |------|------+------+------+------+------+--------|
-     * |  trans | trans| trans| trans| trans| trans| trans|           | trans| trans| trans| trans| trans| trans| trans  |
-     * |--------+------+------+------+------+------|------'           `------|------+------+------+------+------+--------|
-     * |  trans | trans| trans| trans| trans| trans|                         | trans| trans| trans| trans| trans| trans  |
+     * |        |      |      |      |      |      |      |           |      |      |      |      |      |      |        |
+     * |--------+------+------+------+------+------+------|           |------+------+------+------+------+------+--------|
+     * |        |      |      |      |      | WWW  |      |           |      |      |      |      |      |      |        |
+     * |--------+------+------+------+------+------+------|           |------+------+------+------+------+------+--------|
+     * |        |      |      |      |      |      |      |           |      |      |      |      |      |      |        |
+     * |--------+------+------+------+------+------+------'           `------+------+------+------+------+------+--------|
+     * |        |      |      |      |      |      |                         |      |      |      |      |      |        |
      * |--------+------+------+------+------+------'                         `------+------+------+------+------+--------|
-     * |  trans | trans| trans| trans| trans|                                       | trans| trans| trans| trans| trans  |
+     * |        |      |      |      |      |                                       |      |      | { }  | ' '  |        |
      * `------------------------------------'                                       `------------------------------------'
-     *                                        ,-------------.       ,-------------.
-     *                                        | trans| trans|       | trans| trans|
-     *                                 ,------|------|------|       |------+------+------.
-     *                                 |      |      | trans|       | trans|      |      |
-     *                                 | trans| trans|------|       |------| trans| trans|
-     *                                 |      |      | trans|       | trans|      |      |
-     *                                 `--------------------'       `--------------------'
+     *                                      ,-------------.           ,-------------.
+     *                                      |      |      |           |      |      |
+     *                               ,------|------|------|           |------|------|------.
+     *                               |      |      |      |           |      |      |      |
+     *                               |      |      |------|           |------|      |      |
+     *                               |      |      |      |           |      |      |      |
+     *                               `--------------------'           `--------------------'
      */
 
         media {
             display-name = "Media";
             bindings = <
-&trans  &trans  &trans  &trans  &trans  &trans     &trans                                      &trans  &trans  &trans  &trans  &trans  &trans  &trans
-&trans  &trans  &trans  &trans  &trans  &kp K_WWW  &trans                                      &trans  &trans  &trans  &trans  &trans  &trans  &trans
-&trans  &trans  &trans  &trans  &trans  &trans     &trans  &trans  &trans      &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans
-&trans  &trans  &trans  &trans  &trans  &trans                     &trans      &trans                  &trans  &trans  &trans  &trans  &trans  &trans
-&trans  &trans  &trans  &trans  &trans             &trans  &trans  &trans      &trans  &trans  &trans          &trans  &trans  &macro_braces  &macro_quotes  &trans
+&trans  &trans  &trans  &trans  &trans  &trans     &trans                                  &trans  &trans  &trans  &trans  &trans       &trans       &trans
+&trans  &trans  &trans  &trans  &trans  &kp K_WWW  &trans                                  &trans  &trans  &trans  &trans  &trans       &trans       &trans
+&trans  &trans  &trans  &trans  &trans  &trans     &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans       &trans       &trans
+&trans  &trans  &trans  &trans  &trans  &trans                     &trans  &trans                  &trans  &trans  &trans  &trans       &trans       &trans
+&trans  &trans  &trans  &trans  &trans             &trans  &trans  &trans  &trans  &trans  &trans          &trans  &trans  &neo_braces  &neo_quotes  &trans
             >;
         };
 
@@ -702,36 +825,36 @@
      *
      * Apple MacOS Modifications (MacOS)
      *
-     * This is the hardware implementation of the Neo2 Mod3 Layer (Special Characters).
+     * Swaps Ctrl and Cmd on the thumb keys.
      *
      * ,--------------------------------------------------.           ,--------------------------------------------------.
-     * |  trans | trans| trans| trans| trans| trans| trans|           | trans| trans| trans| trans| trans| trans| trans  |
-     * |--------+------+------+------+------+-------------|           |------+------+------+------+------+------+--------|
-     * |  trans | trans| trans| trans| trans| trans| trans|           | trans| trans| trans| trans| trans| trans| trans  |
-     * |--------+------+------+------+------+------|------|           |------|------+------+------+------+------+--------|
-     * |  trans | trans| trans| trans| trans| trans| trans|           | trans| trans| trans| trans| trans| trans| trans  |
-     * |--------+------+------+------+------+------|------'           `------|------+------+------+------+------+--------|
-     * |  trans | trans| trans| trans| trans| trans|                         | trans| trans| trans| trans| trans| trans  |
+     * |        |      |      |      |      |      |      |           |      |      |      |      |      |      |        |
+     * |--------+------+------+------+------+------+------|           |------+------+------+------+------+------+--------|
+     * |        |      |      |      |      |      |      |           |      |      |      |      |      |      |        |
+     * |--------+------+------+------+------+------+------|           |------+------+------+------+------+------+--------|
+     * |        |      |      |      |      |      |      |           |      |      |      |      |      |      |        |
+     * |--------+------+------+------+------+------+------'           `------+------+------+------+------+------+--------|
+     * |        |      |      |      |      |      |                         |      |      |      |      |      |        |
      * |--------+------+------+------+------+------'                         `------+------+------+------+------+--------|
-     * |  trans | trans| trans| trans| trans|                                       | trans| trans| trans| trans| trans  |
+     * |        |      |      |      |      |                                       |      |      |      |      |        |
      * `------------------------------------'                                       `------------------------------------'
-     *                                        ,-------------.       ,-------------.
-     *                                        | trans| trans|       | trans| trans|
-     *                                 ,------|------|------|       |------+------+------.
-     *                                 |      |      | trans|       | trans|      |      |
-     *                                 | trans| trans|------|       |------| trans| trans|
-     *                                 |      |      | trans|       | trans|      |      |
-     *                                 `--------------------'       `--------------------'
+     *                                      ,-------------.           ,-------------.
+     *                                      | Cmd  |      |           | Ctrl |      |
+     *                               ,------|------|------|           |------|------|------.
+     *                               |      |      |      |           |      |      |      |
+     *                               |      |      |------|           |------|      |      |
+     *                               |      |      |      |           |      |      |      |
+     *                               `--------------------'           `--------------------'
      */
 
         macos {
             display-name = "MacOS";
             bindings = <
-&trans  &trans  &trans  &trans  &trans     &trans  &trans                                        &trans  &trans  &trans  &trans  &trans  &trans  &trans
-&trans  &trans  &trans  &trans  &trans     &trans  &trans                                        &trans  &trans  &trans  &trans  &trans  &trans  &trans
-&trans  &trans  &trans  &trans  &trans     &trans  &trans  &kp LCMD  &trans      &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans
-&trans  &trans  &trans  &trans  &trans     &trans                    &trans      &trans                  &trans  &trans  &trans  &trans  &trans  &trans
-&trans  &trans  &trans  &trans  &kp LCTRL          &trans  &trans    &trans      &trans  &trans  &trans          &trans  &trans  &trans  &trans  &trans
+&trans  &trans  &trans  &trans  &trans  &trans  &trans                                       &trans  &trans  &trans  &trans  &trans  &trans  &trans
+&trans  &trans  &trans  &trans  &trans  &trans  &trans                                       &trans  &trans  &trans  &trans  &trans  &trans  &trans
+&trans  &trans  &trans  &trans  &trans  &trans  &trans  &kp LCMD  &trans  &kp LCTRL  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans
+&trans  &trans  &trans  &trans  &trans  &trans                    &trans  &trans                     &trans  &trans  &trans  &trans  &trans  &trans
+&trans  &trans  &trans  &trans  &trans          &trans  &trans    &trans  &trans     &trans  &trans          &trans  &trans  &trans  &trans  &trans
             >;
         };
 
@@ -739,26 +862,7 @@
      *
      * Windows Modifications (Win)
      *
-     * This is the hardware implementation of the Neo2 Mod3 Layer (Special Characters).
-     *
-     * ,--------------------------------------------------.           ,--------------------------------------------------.
-     * |  trans | trans| trans| trans| trans| trans| trans|           | trans| trans| trans| trans| trans| trans| trans  |
-     * |--------+------+------+------+------+-------------|           |------+------+------+------+------+------+--------|
-     * |  trans | trans| trans| trans| trans| trans| trans|           | trans| trans| trans| trans| trans| trans| trans  |
-     * |--------+------+------+------+------+------|------|           |------|------+------+------+------+------+--------|
-     * |  trans | trans| trans| trans| trans| trans| trans|           | trans| trans| trans| trans| trans| trans| trans  |
-     * |--------+------+------+------+------+------|------'           `------|------+------+------+------+------+--------|
-     * |  trans | trans| trans| trans| trans| trans|                         | trans| trans| trans| trans| trans| trans  |
-     * |--------+------+------+------+------+------'                         `------+------+------+------+------+--------|
-     * |  trans | trans| trans| trans| trans|                                       | trans| trans| trans| trans| trans  |
-     * `------------------------------------'                                       `------------------------------------'
-     *                                        ,-------------.       ,-------------.
-     *                                        | trans| trans|       | trans| trans|
-     *                                 ,------|------|------|       |------+------+------.
-     *                                 |      |      | trans|       | trans|      |      |
-     *                                 | trans| trans|------|       |------| trans| trans|
-     *                                 |      |      | trans|       | trans|      |      |
-     *                                 `--------------------'       `--------------------'
+     * Empty. Nothing switches this layer on yet.
      */
 
         win {
@@ -776,26 +880,7 @@
      *
      * MacOS Modifications for Hardware Neo2 Layer 3 (MacOSHMod3)
      *
-     * This is the hardware implementation of the Neo2 Mod3 Layer on MacOS (Special Characters).
-     *
-     * ,--------------------------------------------------.           ,--------------------------------------------------.
-     * |  trans | trans| trans| trans| trans| trans| trans|           | trans| trans| trans| trans| trans| trans| trans  |
-     * |--------+------+------+------+------+-------------|           |------+------+------+------+------+------+--------|
-     * |  trans | trans| trans| trans| trans| trans| trans|           | trans| trans| trans| trans| trans| trans| trans  |
-     * |--------+------+------+------+------+------|------|           |------|------+------+------+------+------+--------|
-     * |  trans | trans| trans| trans| trans| trans| trans|           | trans| trans| trans| trans| trans| trans| trans  |
-     * |--------+------+------+------+------+------|------'           `------|------+------+------+------+------+--------|
-     * |  trans | trans| trans| trans| trans| trans|                         | trans| trans| trans| trans| trans| trans  |
-     * |--------+------+------+------+------+------'                         `------+------+------+------+------+--------|
-     * |  trans | trans| trans| trans| trans|                                       | trans| trans| trans| trans| trans  |
-     * `------------------------------------'                                       `------------------------------------'
-     *                                        ,-------------.       ,-------------.
-     *                                        | trans| trans|       | trans| trans|
-     *                                 ,------|------|------|       |------+------+------.
-     *                                 |      |      | trans|       | trans|      |      |
-     *                                 | trans| trans|------|       |------| trans| trans|
-     *                                 |      |      | trans|       | trans|      |      |
-     *                                 `--------------------'       `--------------------'
+     * Empty. Active while layers 6 and 8 are on.
      */
 
         macos_hw_layer_3 {
@@ -813,26 +898,7 @@
      *
      * Windows Modifications for Hardware Neo2 Layer 3 (WindowsHMod3)
      *
-     * This is the hardware implementation of the Neo2 Mod3 Layer on Windows (Special Characters).
-     *
-     * ,--------------------------------------------------.           ,--------------------------------------------------.
-     * |  trans | trans| trans| trans| trans| trans| trans|           | trans| trans| trans| trans| trans| trans| trans  |
-     * |--------+------+------+------+------+-------------|           |------+------+------+------+------+------+--------|
-     * |  trans | trans| trans| trans| trans| trans| trans|           | trans| trans| trans| trans| trans| trans| trans  |
-     * |--------+------+------+------+------+------|------|           |------|------+------+------+------+------+--------|
-     * |  trans | trans| trans| trans| trans| trans| trans|           | trans| trans| trans| trans| trans| trans| trans  |
-     * |--------+------+------+------+------+------|------'           `------|------+------+------+------+------+--------|
-     * |  trans | trans| trans| trans| trans| trans|                         | trans| trans| trans| trans| trans| trans  |
-     * |--------+------+------+------+------+------'                         `------+------+------+------+------+--------|
-     * |  trans | trans| trans| trans| trans|                                       | trans| trans| trans| trans| trans  |
-     * `------------------------------------'                                       `------------------------------------'
-     *                                        ,-------------.       ,-------------.
-     *                                        | trans| trans|       | trans| trans|
-     *                                 ,------|------|------|       |------+------+------.
-     *                                 |      |      | trans|       | trans|      |      |
-     *                                 | trans| trans|------|       |------| trans| trans|
-     *                                 |      |      | trans|       | trans|      |      |
-     *                                 `--------------------'       `--------------------'
+     * Empty. Active while layers 6 and 9 are on.
      */
 
         win_hw_layer_3 {
@@ -850,38 +916,65 @@
      *
      * Emacs Modifications (EmacsLayer1)
      *
-     * These are some keybindings and macros for easier Emacs usage on vanilla keybindings.
+     * Emacs keys that would need three keys at once. Needs Neo2 on the host.
+     * M-< and M-> go to the start and end, C-/ is undo, M-% is replace.
      *
      * ,--------------------------------------------------.           ,--------------------------------------------------.
-     * |  trans | trans| trans| trans| trans| trans| trans|           | trans| trans| trans| trans| trans| trans| trans  |
-     * |--------+------+------+------+------+-------------|           |------+------+------+------+------+------+--------|
-     * |  trans | trans| trans| trans| trans| trans| trans|           | trans| trans| trans| trans| trans| trans| trans  |
-     * |--------+------+------+------+------+------|------|           |------|------+------+------+------+------+--------|
-     * |  trans | trans| trans| trans| trans| trans| trans|           | trans| trans| trans| trans| trans| trans| trans  |
-     * |--------+------+------+------+------+------|------'           `------|------+------+------+------+------+--------|
-     * |  trans | trans| trans| trans| trans| trans|                         | trans| trans| trans| trans| trans| trans  |
+     * |        |      |      |      |      |      |      |           |      |      |      |      |      |      |        |
+     * |--------+------+------+------+------+------+------|           |------+------+------+------+------+------+--------|
+     * |        |      |      |      |      |      |      |           |      |      | M-<  | M->  |      |      |        |
+     * |--------+------+------+------+------+------+------|           |------+------+------+------+------+------+--------|
+     * |        |      |      |      |      |      |      |           |      |      | C-/  |      |      |      |        |
+     * |--------+------+------+------+------+------+------'           `------+------+------+------+------+------+--------|
+     * |        |      |      |      |      |      |                         |      | M-%  |      |      |      |        |
      * |--------+------+------+------+------+------'                         `------+------+------+------+------+--------|
-     * |  trans | trans| trans| trans| trans|                                       | trans| trans| trans| trans| trans  |
+     * |        |      |      |      |      |                                       |      |      |      |      |        |
      * `------------------------------------'                                       `------------------------------------'
-     *                                        ,-------------.       ,-------------.
-     *                                        | trans| trans|       | trans| trans|
-     *                                 ,------|------|------|       |------+------+------.
-     *                                 |      |      | trans|       | trans|      |      |
-     *                                 | trans| trans|------|       |------| trans| trans|
-     *                                 |      |      | trans|       | trans|      |      |
-     *                                 `--------------------'       `--------------------'
+     *                                      ,-------------.           ,-------------.
+     *                                      |      |      |           |      |      |
+     *                               ,------|------|------|           |------|------|------.
+     *                               |      |      |      |           |      |      |      |
+     *                               |      |      |------|           |------|      |      |
+     *                               |      |      |      |           |      |      |      |
+     *                               `--------------------'           `--------------------'
      */
 
         emacs_layer_1 {
             display-name = "EmacsLayer1";
             bindings = <
-&trans  &trans  &trans  &trans  &trans  &trans  &trans                                            &trans  &trans  &trans  &trans  &trans  &trans  &trans
-&trans  &trans  &trans  &trans  &trans  &trans  &trans                                            &trans  &trans  &trans  &trans  &trans  &trans  &trans
-&trans  &trans  &trans  &trans  &trans  &trans  &trans  &kp RC(Q)  &trans      &trans  &kp LC(R)  &trans  &trans  &trans  &trans  &trans  &trans  &trans
-&trans  &trans  &trans  &trans  &trans  &trans                     &trans      &trans                     &trans  &trans  &trans  &trans  &trans  &trans
-&trans  &trans  &trans  &trans  &trans          &trans  &trans     &trans      &trans  &trans     &trans          &trans  &trans  &trans  &trans  &trans
+&trans  &trans  &trans  &trans  &trans  &trans  &trans                                  &trans  &trans  &trans     &trans     &trans  &trans  &trans
+&trans  &trans  &trans  &trans  &trans  &trans  &trans                                  &trans  &trans  &m3 LA(U)  &m3 LA(I)  &trans  &trans  &trans
+&trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &m3 LC(S)  &trans     &trans  &trans  &trans
+&trans  &trans  &trans  &trans  &trans  &trans                  &trans  &trans                  &trans  &m3 LA(M)  &trans     &trans  &trans  &trans
+&trans  &trans  &trans  &trans  &trans          &trans  &trans  &trans  &trans  &trans  &trans          &trans     &trans     &trans  &trans  &trans
             >;
         };
+
+        /* Keymap 13:
+     *
+     * Mouse (MouseLayer)
+     *
+     * Pointer on the left hand, scrolling on the right.
+     *
+     * ,--------------------------------------------------.           ,--------------------------------------------------.
+     * |        |      |      |      |      |      |      |           |      |      |      |      |      |      |        |
+     * |--------+------+------+------+------+------+------|           |------+------+------+------+------+------+--------|
+     * |        |      | MB2  | M Up | MB1  |      |      |           |      |      |      | S Up |      |      |        |
+     * |--------+------+------+------+------+------+------|           |------+------+------+------+------+------+--------|
+     * |        |      |M Lft | M Dn |M Rgt |      |      |           |      |      |S Lft | S Dn |S Rgt |      |        |
+     * |--------+------+------+------+------+------+------'           `------+------+------+------+------+------+--------|
+     * |        |      | MB4  | MB5  | MB3  |      |                         |      |      |      |      |      |        |
+     * |--------+------+------+------+------+------'                         `------+------+------+------+------+--------|
+     * |        |      |      |      |      |                                       |      |      |      |      |        |
+     * `------------------------------------'                                       `------------------------------------'
+     *                                      ,-------------.           ,-------------.
+     *                                      | MB3  | MB3  |           | MB3  | MB3  |
+     *                               ,------|------|------|           |------|------|------.
+     *                               |      |      |      |           | MB3  |      |      |
+     *                               | MB2  | MB1  |------|           |------| MB1  | MB2  |
+     *                               |      |      |      |           |2xMB1 |      |      |
+     *                               `--------------------'           `--------------------'
+     */
 
         mouse_layer_1 {
             display-name = "MouseLayer";
@@ -893,10 +986,55 @@
 &trans  &trans  &trans          &trans          &trans                   &mkp MB2  &mkp MB1  &trans        &Double_Click  &mkp MB1  &mkp MB2          &trans          &trans          &trans           &trans  &trans
             >;
         };
+
+        /* Keymap 14:
+     *
+     * Keypad on a German host (KpGerman)
+     *
+     * Replaces the keypad key that needs Neo2 on the host, while layers 1 and 5 are on.
+     *
+     * ,--------------------------------------------------.           ,--------------------------------------------------.
+     * |        |      |      |      |      |      |      |           |      |      |      |      |      |      |        |
+     * |--------+------+------+------+------+------+------|           |------+------+------+------+------+------+--------|
+     * |        |      |      |      |      |      |      |           |      |      |      |      |      |      |        |
+     * |--------+------+------+------+------+------+------|           |------+------+------+------+------+------+--------|
+     * |        |      |      |      |      |      |      |           |      |      |      |      |      |      |        |
+     * |--------+------+------+------+------+------+------'           `------+------+------+------+------+------+--------|
+     * |        |      |      |      |      |      |                         |  :   |      |      |      |      |        |
+     * |--------+------+------+------+------+------'                         `------+------+------+------+------+--------|
+     * |        |      |      |      |      |                                       |      |      |      |      |        |
+     * `------------------------------------'                                       `------------------------------------'
+     *                                      ,-------------.           ,-------------.
+     *                                      |      |      |           |      |      |
+     *                               ,------|------|------|           |------|------|------.
+     *                               |      |      |      |           |      |      |      |
+     *                               |      |      |------|           |------|      |      |
+     *                               |      |      |      |           |      |      |      |
+     *                               `--------------------'           `--------------------'
+     */
+
+        keypad_german {
+            display-name = "KpGerman";
+            bindings = <
+&trans  &trans  &trans  &trans  &trans  &trans  &trans                                  &trans  &trans       &trans  &trans  &trans  &trans  &trans
+&trans  &trans  &trans  &trans  &trans  &trans  &trans                                  &trans  &trans       &trans  &trans  &trans  &trans  &trans
+&trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans       &trans  &trans  &trans  &trans  &trans
+&trans  &trans  &trans  &trans  &trans  &trans                  &trans  &trans                  &kp LS(DOT)  &trans  &trans  &trans  &trans  &trans
+&trans  &trans  &trans  &trans  &trans          &trans  &trans  &trans  &trans  &trans  &trans               &trans  &trans  &trans  &trans  &trans
+            >;
+        };
     };
 
     conditional_layers {
         compatible = "zmk,conditional-layers";
+
+        // Activate the keypad symbols for a German host without Neo (14)
+        // If: Neo (1) && Kp (5)
+
+        German_Kp {
+            if-layers = <1 5>;
+            then-layer = <14>;
+        };
 
         // Activate MacOS Specific HW_Mod3 Layer (10)
         // If: Mod3 (6) && MacOS (8)
@@ -923,7 +1061,7 @@
         combo_caps {
             timeout-ms = <50>;
             key-positions = <65 70>;
-            bindings = <&prog_caps>;
+            bindings = <&neo_caps>;
         };
 
         // Other Combo (Thumbs)
